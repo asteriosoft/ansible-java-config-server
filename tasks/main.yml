@@ -36,6 +36,46 @@
 - name: Move the new artifact to main
   command: mv -f {{ java_app_home_dir }}/{{ java_app_name }}.new.jar {{ java_app_home_dir }}/{{ java_app_name }}.jar
 
+# an existing clone keeps its origin: with a new uri the server would go on fetching the old one
+- name: Read the origin of the config repo clone
+  command: git config --file {{ java_app_home_dir }}/basedir/.git/config --get remote.origin.url
+  register: config_data_origin
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: java_app_config_data is defined
+
+- name: Remove a clone of another config repo uri
+  file:
+    path: "{{ java_app_home_dir }}/basedir"
+    state: absent
+  when:
+    - java_app_config_data is defined
+    - config_data_origin.stdout | default('') | length > 0
+    - config_data_origin.stdout != java_app_config_data.uri
+
+- name: Create the clone directory
+  file:
+    path: "{{ java_app_home_dir }}/basedir"
+    state: directory
+    mode: 0755
+    owner: "{{ java_app_user_name }}"
+    group: "{{ java_app_user_name }}"
+
+- name: Environment file with the config repo uri and token
+  copy:
+    dest: "{{ java_app_home_dir }}/config-data.env"
+    mode: 0600
+    owner: root
+    group: root
+    content: |
+      SPRING_CLOUD_CONFIG_SERVER_GIT_URI={{ java_app_config_data.uri }}
+      SPRING_CLOUD_CONFIG_SERVER_GIT_DEFAULT_LABEL={{ java_app_config_data.label | default('main') }}
+      SPRING_CLOUD_CONFIG_SERVER_GIT_USERNAME={{ java_app_config_data.username | default('git') }}
+      SPRING_CLOUD_CONFIG_SERVER_GIT_PASSWORD={{ java_app_config_data.token }}
+  no_log: true
+  when: java_app_config_data is defined
+
 - name: Create start/stop script from template
   template:
     src: "start-stop.sh.j2"

@@ -12,6 +12,14 @@ java_app_wait_for_port_timeout: "60"
 # Playbook level dir containing ssh keys and config for git clone via ssh connection
 #java_app_ssh_files_dir: "{{ playbook_dir }}/ssh-files"
 
+# Alternative to the ssh keys: the config repo over https with a token. Written to an
+# environment file of the systemd unit (mode 0600), overrides the git@ uri of application.yml.
+# java_app_config_data:
+#   uri: "https://github.com/org/config-data.git"
+#   username: "git"              # github accepts any non-empty username with a token
+#   token: "..."
+#   label: "main"
+
 java_app_artifact_source: "local" # local/artifactory supported
 
 java_app_artifact_local_path: "../artifacts/{{ java_app_name }}.jar"

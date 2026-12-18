@@ -1,11 +1,20 @@
 [Unit]
 Description={{ java_app_name }}
+Wants=network-online.target
+After=network-online.target
 
 [Service]
 Type=forking
 User={{ java_app_user_name }}
+{% if java_app_config_data is defined %}
+EnvironmentFile={{ java_app_home_dir }}/config-data.env
+{% endif %}
 ExecStart={{ java_app_home_dir }}/{{ java_app_name }}.sh start
 ExecStop={{ java_app_home_dir }}/{{ java_app_name }}.sh stop
+Restart=on-failure
+RestartSec=15
+# java exits with 143 on SIGTERM
+SuccessExitStatus=143
 
 [Install]
 WantedBy=multi-user.target
